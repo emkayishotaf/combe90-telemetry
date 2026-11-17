@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Combe 90 Engineering | 3D IoT Digital Twin & Telemetry Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Three.js, OrbitControls, and Tween.js for Smooth Camera Transitions -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #040711;
+      --bg-card: rgba(11, 17, 33, 0.75);
+      --bg-card-hover: rgba(18, 26, 48, 0.85);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-highlight: rgba(255, 255, 255, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --diesel-emerald: #10b981;
+      --diesel-glow: rgba(16, 185, 129, 0.45);
+      --ulp-amber: #f59e0b;
+      --water-cyan: #06b6d4;
+      --alert-red: #ef4444;
+      --brand-indigo: #6366f1;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.03) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    /* Top Navigation Bar */
+    header {
+      background: rgba(8, 12, 24, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 0.85rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #000;
+      font-weight: 800;
+      font-size: 1.15rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 9px;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-title span {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.2rem;
+    }
+
+    .badge-bbbee {
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.15);
+    }
+
+    .badge-version {
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      color: #fff;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      font-family: var(--font-mono);
+    }
+
+    .header-center-telemetry {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .telemetry-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .depot-selector {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-highlight);
+      color: var(--text-main);
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      outline: none;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .depot-selector:hover {
+      border-color: #38bdf8;
+    }
+
+    .clock-pill {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* Simulation Control Bar */
+    .pitch-toolbar {
+      background: linear-gradient(90deg, rgba(17, 24, 48, 0.95), rgba(11, 15, 30, 0.95));
+      border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+      padding: 0.75rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .pitch-tag {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #c7d2fe;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .pitch-btns {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-sim {
+      background: rgba(30, 27, 75, 0.8);
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      color: #e0e7ff;
+      padding: 0.42rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .btn-sim:hover {
+      background: #4338ca;
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-sim.danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .btn-sim.danger:hover {
+      background: rgba(239, 68, 68, 0.35);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-sim.audio-toggle {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border);
+      color: var(--text-muted);
+    }
+
+    .btn-sim.audio-toggle.active {
+      color: #38bdf8;
+      border-color: #0284c7;
+      background: rgba(2, 132, 199, 0.15);
+    }
+
+    /* Main Container */
+    main {
+      padding: 1.5rem 2rem;
+      flex: 1;
+      max-width: 1720px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Tank Switcher Tabs (Stitch UI) */
+    .tank-tabs-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.65rem 1.15rem;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      background: rgba(30, 41, 59, 0.8);
+      color: #fff;
+      border-color: var(--border-highlight);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 182, 212, 0.15));
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.2);
+    }
+
+    .tab-btn .tab-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .tab-btn.active .tab-dot {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    /* KPI Cards */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem 1.4rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-highlight);
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent, #6b7280);
+      box-shadow: 0 0 12px var(--accent, #6b7280);
+    }
+
+    .kpi-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .kpi-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: #fff;
+      margin: 0.45rem 0 0.25rem;
+      display: flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value span {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* 3D Digital Twin Hero Section */
+    .digital-twin-container {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.35rem;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 1.5rem;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+
+    @media (max-width: 1200px) {
+      .digital-twin-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      background: radial-gradient(circle at 50% 40%, #0d162d 0%, #050914 100%);
+      border-radius: 14px;
+      height: 520px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
+    }
+
+    #threeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #threeCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* Viewport Overlays & Hotspots */
+    .viewport-overlay-top {
+      position: absolute;
+      top: 1.25rem;
+      left: 1.25rem;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .viewport-badge {
+      background: rgba(9, 13, 26, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 0.45rem 0.85rem;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .hotspots-hud {
+      display: flex;
+      gap: 0.4rem;
+      pointer-events: auto;
+    }
+
+    .pill-hotspot {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pill-hotspot:hover {
+      background: #38bdf8;
+      color: #000;
+      font-weight: 700;
+    }
+
+    .camera-tools {
+      position: absolute;
+      bottom: 1.25rem;
+      left: 1.25rem;
+      display: flex;
+      gap: 0.5rem;
+      z-index: 10;
+    }
+
+    .btn-cam {
+      background: rgba(9, 13, 26, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-cam:hover, .btn-cam.active {
+      background: #3b82f6;
+      color: #fff;
+      border-color: #60a5fa;
+    }
+
+    .watermark-hint {
+      position: absolute;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.45);
+      font-family: var(--font-mono);
+      pointer-events: none;
+      background: rgba(0,0,0,0.4);
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+    }
+
+    /* Telemetry Sidebar */
+    .telemetry-sidebar {
+      background: rgba(8, 12, 25, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    .panel-headline {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+
+    .tank-selector-pill {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .data-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .data-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .data-value {
+      font-size: 0.95rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: #fff;
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
+    }
+
+    .data-value.active-green {
+      color: var(--diesel-emerald);
+    }
+
+    .data-value.active-cyan {
+      color: var(--water-cyan);
+    }
+
+    .data-value.danger {
+      color: var(--alert-red);
+      font-weight: 700;
+    }
+
+    /* Gauge Progress Fill */
+    .gauge-progress-wrap {
+      margin-top: 0.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .gauge-bar-bg {
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gauge-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #059669, #10b981);
+      width: 78%;
+      border-radius: 999px;
+      transition: width 0.8s ease, background 0.5s ease;
+    }
+
+    .gauge-bar-water {
+      height: 100%;
+      background: #06b6d4;
+      width: 4%;
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-radius: 999px;
+      transition: width 0.8s ease;
+    }
+
+    /* 24h Dip Reconciliation Chart */
+    .chart-container {
+      margin-top: 0.5rem;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .chart-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .svg-sparkline {
+      width: 100%;
+      height: 65px;
+      overflow: visible;
+    }
+
+    /* Bottom Grid: Live Dispenser Feed & Alerts */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-box {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .section-title span {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      padding: 0.8rem 0.85rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: #e5e7eb;
+      font-family: var(--font-mono);
+    }
+
+    .tag-vehicle {
+      font-weight: 700;
+      color: #f3f4f6;
+    }
+
+    .badge-liters {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      font-weight: 700;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    /* Alert Feed */
+    .alert-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    .alert-item {
+      background: rgba(9, 13, 26, 0.8);
+      border-left: 4px solid var(--alert-color, #3b82f6);
+      padding: 0.85rem 1rem;
+      border-radius: 0 10px 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.03);
+      border-right: 1px solid rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .alert-item.urgent {
+      --alert-color: var(--alert-red);
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.35);
+      border-left-width: 4px;
+    }
+
+    .alert-item.info {
+      --alert-color: #38bdf8;
+    }
+
+    .alert-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .alert-title {
+      color: #f3f4f6;
+    }
+
+    .alert-time {
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+    }
+
+    .alert-desc {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.35rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(8, 12, 24, 0.95);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand-wrap">
+      <div class="logo-badge">COMBE 90</div>
+      <div class="brand-title">
+        <h1>
+          Depot & Forecourt 3D Telemetry Suite
+          <span class="badge-version">DIGITAL TWIN v2.5</span>
+        </h1>
+        <span>Combe 90 Engineering (Pty) Ltd <span class="badge-bbbee">Level 1 B-BBEE</span></span>
+      </div>
+    </div>
+
+    <!-- Center IoT Live Telemetry Status -->
+    <div class="header-center-telemetry">
+      <div class="telemetry-item">
+        <span style="color:#10b981;">●</span>
+        <span>4G LTE: -64 dBm</span>
+      </div>
+      <div class="telemetry-item">
+        <span style="color:#f59e0b;">⚡</span>
+        <span>Solar UPS: 98% (Float)</span>
+      </div>
+      <div class="telemetry-item">
+        <span style="color:#06b6d4;">🔄</span>
+        <span>Modbus: 10 Hz Poll</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <select class="depot-selector" id="depotSelector">
+        <option>Transnet Bulk Rail Depot (Germiston)</option>
+        <option>Anglo American Home-base Depot (Rustenburg)</option>
+        <option>Engen Commercial Forecourt #104</option>
+      </select>
+
+      <div class="clock-pill">
+        <span>🕒 SAST</span>
+        <span id="sastClock">14:00:00</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Pitch & Simulation Toolbar -->
+  <div class="pitch-toolbar">
+    <div class="pitch-tag">
+      <span>⚡ FORECOURT SIMULATOR:</span>
+      <span style="color: #cbd5e1; font-weight: 400;">Test Magnetostrictive Telemetry & Real-Time Fluid Dynamics</span>
+    </div>
+    <div class="pitch-btns">
+      <button class="btn-sim" onclick="simulateDispense()">
+        <span>⛽ Simulate Vehicle Refuel</span>
+      </button>
+      <button class="btn-sim danger" onclick="simulateWaterContamination()">
+        <span>⚠️ Trigger Water Ingress Alert</span>
+      </button>
+      <button class="btn-sim danger" onclick="simulateTheftAlert()">
+        <span>🚨 Simulate Off-Hours Siphoning / Theft</span>
+      </button>
+      <button class="btn-sim" onclick="toggleWireframe()">
+        <span>🕸️ CAD Wireframe Mode</span>
+      </button>
+      <button class="btn-sim audio-toggle active" id="audioToggleBtn" onclick="toggleAudio()">
+        <span>🔊 Audio FX: ON</span>
+      </button>
+      <button class="btn-sim" onclick="resetDemo()">
+        <span>🔄 Reset Baseline</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Body -->
+  <main>
+
+    <!-- Multi-Tank Switcher Tabs (Stitch Style) -->
+    <div class="tank-tabs-nav">
+      <button class="tab-btn active" id="tabUST1" onclick="switchTank('UST-01')">
+        <div class="tab-dot"></div>
+        <span>UST-01: Main Logistics Diesel 50ppm (50,000 L)</span>
+      </button>
+      <button class="tab-btn" id="tabUST2" onclick="switchTank('UST-02')">
+        <div class="tab-dot"></div>
+        <span>UST-02: Auxiliary Fleet Diesel 50ppm (45,000 L)</span>
+      </button>
+      <button class="tab-btn" id="tabUST3" onclick="switchTank('UST-03')">
+        <div class="tab-dot"></div>
+        <span>UST-03: Forecourt Unleaded Petrol 95 (40,000 L)</span>
+      </button>
+      <button class="tab-btn" id="tabAST4" onclick="switchTank('AST-04')">
+        <div class="tab-dot"></div>
+        <span>AST-04: Bulk Heavy Fuel Oil (100,000 L)</span>
+      </button>
+    </div>
+
+    <!-- Top KPI Row -->
+    <div class="kpi-row">
+      <div class="kpi-card" style="--accent: #10b981;">
+        <div class="kpi-label" id="kpiTankNameLabel">Active UST-01 Stock (Diesel 50ppm)</div>
+        <div class="kpi-value" id="kpiGrossVol">39,000 <span>L</span></div>
+        <div class="kpi-sub" id="kpiCapacitySub">Tank Capacity: 50,000 L (78.0% Full)</div>
+      </div>
+
+      <div class="kpi-card" style="--accent: #06b6d4;">
+        <div class="kpi-label">Bottom Water Ingress Level</div>
+        <div class="kpi-value" id="kpiWater" style="color: #38bdf8;">8.0 <span>mm</span></div>
+        <div class="kpi-sub">Pass threshold &lt; 25 mm (SABS 089-2)</div>
+      </div>
+
+      <div class="kpi-card" style="--accent: #6366f1;">
+        <div class="kpi-label">Today's Dispensed Volume</div>
+        <div class="kpi-value" id="kpiDispensed">18,920 <span>L</span></div>
+        <div class="kpi-sub">142 Authorized AVI Vehicle Transactions</div>
+      </div>
+
+      <div class="kpi-card" style="--accent: #ef4444;">
+        <div class="kpi-label">Shrinkage / Variance (24h)</div>
+        <div class="kpi-value" style="color: #34d399;" id="kpiVariance">-0.04% <span>(Normal)</span></div>
+        <div class="kpi-sub">SANS 10089 Compliant (±0.25%)</div>
+      </div>
+    </div>
+
+    <!-- 3D Digital Twin Hero Section -->
+    <div class="digital-twin-container">
+      
+      <!-- 3D WebGL Canvas -->
+      <div class="canvas-wrapper">
+        <canvas id="threeCanvas"></canvas>
+
+        <div class="viewport-overlay-top">
+          <div class="viewport-badge">
+            <span style="color:#10b981;" id="activeTankBadgeDot">●</span>
+            <span id="activeTankBadgeTitle">UST-01: Double-Wall Jacketed Storage Tank</span>
+          </div>
+
+          <div class="hotspots-hud">
+            <span style="font-size: 0.7rem; color: #94a3b8; align-self: center; margin-right: 0.2rem;">Quick Focus:</span>
+            <button class="pill-hotspot" onclick="focusHotspot('probe')">📍 ATG Probe</button>
+            <button class="pill-hotspot" onclick="focusHotspot('stp')">📍 STP Pump</button>
+            <button class="pill-hotspot" onclick="focusHotspot('interstitial')">📍 Leak Sump</button>
+            <button class="pill-hotspot" onclick="focusHotspot('reset')">↺ Reset View</button>
+          </div>
+        </div>
+
+        <div class="camera-tools">
+          <button class="btn-cam active" id="btnCamIso" onclick="setCameraView('iso')">Isometric 3D</button>
+          <button class="btn-cam" id="btnCamSide" onclick="setCameraView('side')">Side Cutaway</button>
+          <button class="btn-cam" id="btnCamTop" onclick="setCameraView('top')">Forecourt Top-Down</button>
+        </div>
+
+        <div class="watermark-hint">
+          Left Click: 360° Orbit • Scroll: Zoom • Right Click: Pan
+        </div>
+      </div>
+
+      <!-- Telemetry Sidebar (Stitch Style) -->
+      <div class="telemetry-sidebar">
+        <div class="panel-headline">
+          <span>Live ATG Probe Telemetry</span>
+          <span class="tank-selector-pill" id="sbTankPill">UST-01</span>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">Gross Fuel Volume</span>
+          <span class="data-value active-green" id="sbGrossVol">39,000 L</span>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">TC Volume (at 15°C)</span>
+          <span class="data-value" id="sbTcVol">38,912 L</span>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">Ullage (Safe Fill Limit)</span>
+          <span class="data-value" id="sbUllage">11,000 L</span>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">Liquid Height (Dip)</span>
+          <span class="data-value" id="sbHeight">2,340 mm</span>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">Water Bottom Height</span>
+          <span class="data-value active-cyan" id="sbWater">8.0 mm</span>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">Average Temperature</span>
+          <span class="data-value" id="sbTemp">21.4 °C</span>
+        </div>
+
+        <div class="data-row">
+          <span class="data-label">Acoustic Integrity</span>
+          <span class="data-value" style="color:#34d399;">Vusconic Validated</span>
+        </div>
+
+        <!-- Gauge Progress Fill -->
+        <div class="gauge-progress-wrap">
+          <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted);">
+            <span>Tank Level Fill</span>
+            <span id="sbPct">78.0%</span>
+          </div>
+          <div class="gauge-bar-bg">
+            <div class="gauge-bar-fill" id="gaugeFill"></div>
+            <div class="gauge-bar-water" id="gaugeWater"></div>
+          </div>
+        </div>
+
+        <!-- 24h Dip Reconciliation Sparkline Chart -->
+        <div class="chart-container">
+          <div class="chart-title">
+            <span>24h Dip History Trend</span>
+            <span style="color: #10b981;">▲ Refill (+20,000L)</span>
+          </div>
+          <svg class="svg-sparkline" viewBox="0 0 300 70">
+            <defs>
+              <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+              </linearGradient>
+            </defs>
+            <path d="M 0 50 Q 50 48, 80 52 L 110 55 L 140 18 Q 160 22, 190 28 L 230 35 L 270 42 L 300 45 L 300 70 L 0 70 Z" fill="url(#chartGrad)" />
+            <path d="M 0 50 Q 50 48, 80 52 L 110 55 L 140 18 Q 160 22, 190 28 L 230 35 L 270 42 L 300 45" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Pulsing current point -->
+            <circle cx="300" cy="45" r="4" fill="#34d399"/>
+          </svg>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Live Dispenser Feed & Telemetry Alerts -->
+    <div class="bottom-grid">
+
+      <!-- Dispenser Transactions -->
+      <div class="panel-box">
+        <div class="section-header">
+          <div class="section-title">
+            Forecourt Dispenser Stream (GIR / AVI Linked)
+            <span>Real-time RFID Vehicle & Driver Authorization</span>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Pump</th>
+                <th>Vehicle Reg</th>
+                <th>RFID Tag</th>
+                <th>Product</th>
+                <th>Dispensed</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="dispenseTableBody">
+              <tr>
+                <td>14:02:18</td>
+                <td>Pump #02</td>
+                <td class="tag-vehicle">CA 849-211</td>
+                <td>TAG-9941 (D. Sithole)</td>
+                <td>Diesel 50ppm</td>
+                <td><span class="badge-liters">380.4 L</span></td>
+                <td style="color: #34d399;">Authorized</td>
+              </tr>
+              <tr>
+                <td>13:58:44</td>
+                <td>Pump #01</td>
+                <td class="tag-vehicle">GP 331-890</td>
+                <td>TAG-1048 (K. Naidoo)</td>
+                <td>Diesel 50ppm</td>
+                <td><span class="badge-liters">512.0 L</span></td>
+                <td style="color: #34d399;">Authorized</td>
+              </tr>
+              <tr>
+                <td>13:51:12</td>
+                <td>Pump #04</td>
+                <td class="tag-vehicle">ZN 109-445</td>
+                <td>TAG-4421 (M. Van Zyl)</td>
+                <td>ULP 95</td>
+                <td><span class="badge-liters">64.5 L</span></td>
+                <td style="color: #34d399;">Authorized</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Telemetry Live Alerts -->
+      <div class="panel-box">
+        <div class="section-header">
+          <div class="section-title">
+            Telemetry & Safety Alerts
+            <span>Combe 90 SABS Compliance Engine</span>
+          </div>
+        </div>
+
+        <div class="alert-feed" id="alertFeed">
+          <div class="alert-item info">
+            <div class="alert-top">
+              <span class="alert-title">3D Telemetry Twin Synced</span>
+              <span class="alert-time">Just now</span>
+            </div>
+            <div class="alert-desc">Hardware telemetry connected to Three.js WebGL rendering engine. Magnetostrictive probe transmitting at 10Hz.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div>
+      <strong>Combe 90 Engineering (Pty) Ltd</strong> | 3D Digital Twin & Forecourt Telemetry | SABS 089-2 / SANS 10089 Compliant
+    </div>
+    <div style="background: rgba(99, 102, 241, 0.15); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.3); padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 600;">
+      Interactive Technical Portfolio Demo
+    </div>
+  </footer>
+
+  <!-- Three.js Implementation & Web Audio Synthesis -->
+  <script>
+    let scene, camera, renderer, controls;
+    let tankGroup, tankShell, liquidMesh, waterMesh, probeRod, fuelFloat, waterFloat, laserRing, stpPump, leakSensor;
+    let isWireframe = false;
+    let soundEnabled = true;
+
+    // Tank Definitions for Switcher
+    const tankConfigs = {
+      'UST-01': {
+        name: 'UST-01: Main Logistics Diesel 50ppm',
+        badge: 'UST-01: Double-Wall Jacketed Storage Tank',
+        product: 'Diesel 50ppm',
+        capacity: 50000,
+        volume: 39000,
+        colorHex: 0x10b981,
+        colorStr: '#10b981',
+        waterMm: 8.0,
+        temp: '21.4 °C'
+      },
+      'UST-02': {
+        name: 'UST-02: Auxiliary Fleet Diesel 50ppm',
+        badge: 'UST-02: Secondary Contained UST',
+        product: 'Diesel 50ppm',
+        capacity: 45000,
+        volume: 31500,
+        colorHex: 0x059669,
+        colorStr: '#059669',
+        waterMm: 6.5,
+        temp: '20.8 °C'
+      },
+      'UST-03': {
+        name: 'UST-03: Forecourt Unleaded Petrol 95',
+        badge: 'UST-03: High-Throughput Forecourt UST',
+        product: 'ULP 95 Unleaded',
+        capacity: 40000,
+        volume: 28400,
+        colorHex: 0xf59e0b,
+        colorStr: '#f59e0b',
+        waterMm: 5.0,
+        temp: '22.9 °C'
+      },
+      'AST-04': {
+        name: 'AST-04: Bulk Heavy Fuel Oil (AST)',
+        badge: 'AST-04: Aboveground Bulk Fuel Tank',
+        product: 'Heavy Fuel Oil (HFO)',
+        capacity: 100000,
+        volume: 82000,
+        colorHex: 0x6366f1,
+        colorStr: '#6366f1',
+        waterMm: 12.0,
+        temp: '34.2 °C'
+      }
+    };
+
+    let activeTankKey = 'UST-01';
+    let currentConfig = tankConfigs['UST-01'];
+    let fuelPercent = currentConfig.volume / currentConfig.capacity;
+    let waterPercent = 0.04;
+    let totalDispensed = 18920;
+
+    // Web Audio Synthesizer (No external sound files required)
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function playBeep(freq = 600, type = 'sine', duration = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioContext();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('audioToggleBtn');
+      if (soundEnabled) {
+        btn.classList.add('active');
+        btn.innerHTML = `<span>🔊 Audio FX: ON</span>`;
+        playBeep(880, 'triangle', 0.1);
+      } else {
+        btn.classList.remove('active');
+        btn.innerHTML = `<span>🔇 Audio FX: OFF</span>`;
+      }
+    }
+
+    // SAST Clock
+    setInterval(() => {
+      const now = new Date();
+      // UTC+2 for South Africa
+      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      const sast = new Date(utc + (3600000 * 2));
+      document.getElementById('sastClock').innerText = sast.toTimeString().split(' ')[0];
+    }, 1000);
+
+    // Initialize 3D Engine
+    function init3D() {
+      const container = document.querySelector('.canvas-wrapper');
+      const canvas = document.getElementById('threeCanvas');
+      
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x060b14, 0.04);
+
+      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      camera.position.set(4.5, 3.2, 5.8);
+
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxDistance = 16;
+      controls.minDistance = 2.5;
+
+      // Studio Lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+      scene.add(ambientLight);
+
+      const light1 = new THREE.DirectionalLight(0x38bdf8, 1.4);
+      light1.position.set(6, 10, 6);
+      scene.add(light1);
+
+      const light2 = new THREE.DirectionalLight(0x10b981, 0.9);
+      light2.position.set(-6, -4, -6);
+      scene.add(light2);
+
+      // Forecourt Concrete Pad & Underground Strata
+      buildEnvironment();
+
+      // Build the Underground Tank
+      buildTank();
+
+      window.addEventListener('resize', onWindowResize);
+      animate();
+    }
+
+    function buildEnvironment() {
+      // Ground plane with cutaway (Forecourt Pavement)
+      const groundGeo = new THREE.PlaneGeometry(16, 16);
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: 0x111827,
+        roughness: 0.85,
+        metalness: 0.2
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = 1.6;
+      scene.add(ground);
+
+      // Yellow & Black SABS Forecourt Hazard Border Ring
+      const ringGeo = new THREE.RingGeometry(2.5, 2.7, 32);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+      const hazardRing = new THREE.Mesh(ringGeo, ringMat);
+      hazardRing.rotation.x = -Math.PI / 2;
+      hazardRing.position.y = 1.605;
+      scene.add(hazardRing);
+
+      // Grid Floor below tank
+      const grid = new THREE.GridHelper(16, 32, 0x1e293b, 0x090f1d);
+      grid.position.y = -2.2;
+      scene.add(grid);
+    }
+
+    function buildTank() {
+      tankGroup = new THREE.Group();
+
+      // Outer Cylindrical Shell (Double-Wall Jacketed Steel)
+      const shellGeo = new THREE.CylinderGeometry(1.5, 1.5, 4.6, 36, 1, false);
+      const shellMat = new THREE.MeshPhysicalMaterial({
+        color: 0x475569,
+        metalness: 0.85,
+        roughness: 0.18,
+        transparent: true,
+        opacity: 0.35,
+        side: THREE.DoubleSide
+      });
+      tankShell = new THREE.Mesh(shellGeo, shellMat);
+      tankShell.rotation.z = Math.PI / 2;
+      tankGroup.add(tankShell);
+
+      // Reinforcing Outer Rib Rings (Industrial Forecourt Standard)
+      for (let i = -1.6; i <= 1.6; i += 0.8) {
+        const ribGeo = new THREE.TorusGeometry(1.52, 0.03, 16, 36);
+        const ribMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+        const rib = new THREE.Mesh(ribGeo, ribMat);
+        rib.rotation.y = Math.PI / 2;
+        rib.position.x = i;
+        tankGroup.add(rib);
+      }
+
+      // Hemispherical End Caps
+      const capGeo = new THREE.SphereGeometry(1.5, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.35);
+      const capMat = shellMat.clone();
+      const capLeft = new THREE.Mesh(capGeo, capMat);
+      capLeft.rotation.z = -Math.PI / 2;
+      capLeft.position.x = -2.3;
+      tankGroup.add(capLeft);
+
+      const capRight = new THREE.Mesh(capGeo, capMat);
+      capRight.rotation.z = Math.PI / 2;
+      capRight.position.x = 2.3;
+      tankGroup.add(capRight);
+
+      // Fibrelite Composite Chamber / Riser Neck
+      const chamberGeo = new THREE.CylinderGeometry(0.55, 0.55, 1.2, 24);
+      const chamberMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.4 });
+      const chamber = new THREE.Mesh(chamberGeo, chamberMat);
+      chamber.position.set(0, 1.6, 0);
+      tankGroup.add(chamber);
+
+      // Submersible Turbine Pump (STP) on top
+      const stpGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.4, 16);
+      const stpMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.8, roughness: 0.2 });
+      stpPump = new THREE.Mesh(stpGeo, stpMat);
+      stpPump.position.set(0.8, 1.7, 0);
+      tankGroup.add(stpPump);
+
+      // Interstitial Annular Space Leak Sensor
+      const leakGeo = new THREE.SphereGeometry(0.08, 16, 16);
+      const leakMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.5 });
+      leakSensor = new THREE.Mesh(leakGeo, leakMat);
+      leakSensor.position.set(-2.1, -1.35, 0);
+      tankGroup.add(leakSensor);
+
+      // Magnetostrictive Probe Rod (Chrome)
+      const probeGeo = new THREE.CylinderGeometry(0.035, 0.035, 3.2, 16);
+      const probeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.95, roughness: 0.1 });
+      probeRod = new THREE.Mesh(probeGeo, probeMat);
+      probeRod.position.set(0, 0.1, 0);
+      tankGroup.add(probeRod);
+
+      // Fuel Float (Gold Torus)
+      const floatGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.1, 24);
+      const floatMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 });
+      fuelFloat = new THREE.Mesh(floatGeo, floatMat);
+      tankGroup.add(fuelFloat);
+
+      // Water Float (Cyan Torus)
+      const waterFloatMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.8, roughness: 0.2 });
+      waterFloat = new THREE.Mesh(floatGeo, waterFloatMat);
+      tankGroup.add(waterFloat);
+
+      // Internal Fuel Liquid Mesh
+      const liquidGeo = new THREE.CylinderGeometry(1.42, 1.42, 4.4, 36);
+      const liquidMat = new THREE.MeshStandardMaterial({
+        color: currentConfig.colorHex,
+        transparent: true,
+        opacity: 0.65,
+        roughness: 0.15
+      });
+      liquidMesh = new THREE.Mesh(liquidGeo, liquidMat);
+      liquidMesh.rotation.z = Math.PI / 2;
+      tankGroup.add(liquidMesh);
+
+      // Internal Bottom Water Mesh
+      const waterGeo = new THREE.CylinderGeometry(1.43, 1.43, 4.42, 36);
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x06b6d4,
+        transparent: true,
+        opacity: 0.85,
+        roughness: 0.1
+      });
+      waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.rotation.z = Math.PI / 2;
+      tankGroup.add(waterMesh);
+
+      // Holographic Telemetry Scanning Ring
+      const scanGeo = new THREE.RingGeometry(1.48, 1.51, 36);
+      const scanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.7 });
+      laserRing = new THREE.Mesh(scanGeo, scanMat);
+      laserRing.rotation.y = Math.PI / 2;
+      tankGroup.add(laserRing);
+
+      scene.add(tankGroup);
+
+      update3DLevels();
+    }
+
+    function update3DLevels() {
+      if (!liquidMesh) return;
+
+      liquidMesh.scale.set(fuelPercent, fuelPercent, 1);
+      liquidMesh.position.y = (fuelPercent - 1) * 0.7;
+
+      waterMesh.scale.set(waterPercent, waterPercent, 1);
+      waterMesh.position.y = -1.4 + (waterPercent * 0.7);
+
+      fuelFloat.position.y = -1.35 + (fuelPercent * 2.6);
+      waterFloat.position.y = -1.4 + (waterPercent * 2.2);
+
+      document.getElementById('gaugeFill').style.width = `${Math.round(fuelPercent * 100)}%`;
+      document.getElementById('gaugeWater').style.width = `${Math.round(waterPercent * 100)}%`;
+      document.getElementById('sbPct').innerText = `${(fuelPercent * 100).toFixed(1)}%`;
+    }
+
+    function animate(time) {
+      requestAnimationFrame(animate);
+      TWEEN.update();
+      controls.update();
+
+      // Holographic Laser Ring Scan Animation
+      if (laserRing) {
+        laserRing.position.x = Math.sin(time * 0.0018) * 1.8;
+      }
+
+      // Subtle Fluid Wave Breathing
+      if (liquidMesh) {
+        liquidMesh.rotation.x = Math.sin(time * 0.0015) * 0.02;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+      const container = document.querySelector('.canvas-wrapper');
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    // Smooth Camera Transition via TWEEN
+    function smoothCameraMove(targetPos, targetLookAt = { x: 0, y: 0, z: 0 }) {
+      new TWEEN.Tween(camera.position)
+        .to(targetPos, 900)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+
+      new TWEEN.Tween(controls.target)
+        .to(targetLookAt, 900)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+    }
+
+    function setCameraView(type) {
+      document.querySelectorAll('.btn-cam').forEach(b => b.classList.remove('active'));
+      playBeep(520, 'sine', 0.06);
+
+      if (type === 'side') {
+        document.getElementById('btnCamSide').classList.add('active');
+        smoothCameraMove({ x: 0, y: 0.2, z: 6.8 });
+      } else if (type === 'iso') {
+        document.getElementById('btnCamIso').classList.add('active');
+        smoothCameraMove({ x: 4.5, y: 3.2, z: 5.8 });
+      } else if (type === 'top') {
+        document.getElementById('btnCamTop').classList.add('active');
+        smoothCameraMove({ x: 0, y: 8, z: 0.1 });
+      }
+    }
+
+    // Quick Hotspot Focusing
+    function focusHotspot(target) {
+      playBeep(740, 'triangle', 0.08);
+      if (target === 'probe') {
+        smoothCameraMove({ x: 0, y: 1.1, z: 2.8 }, { x: 0, y: 0.4, z: 0 });
+        addAlert('info', 'Hotspot Focus: Magnetostrictive Probe', 'Inspecting dual-float ±0.1mm probe shaft and 5-point RTD temperature array.');
+      } else if (target === 'stp') {
+        smoothCameraMove({ x: 1.5, y: 2.6, z: 2.2 }, { x: 0.8, y: 1.7, z: 0 });
+        addAlert('info', 'Hotspot Focus: Submersible Turbine Pump (STP)', 'Inspecting 1.5HP Red Jacket forecourt turbine and mechanical leak detector.');
+      } else if (target === 'interstitial') {
+        smoothCameraMove({ x: -2.8, y: -0.6, z: 2.0 }, { x: -2.1, y: -1.35, z: 0 });
+        addAlert('info', 'Hotspot Focus: Annular Leak Sump', 'Inspecting secondary containment double-wall vacuum pressure sensor.');
+      } else {
+        setCameraView('iso');
+      }
+    }
+
+    // Tank Switcher Logic
+    function switchTank(tankKey) {
+      activeTankKey = tankKey;
+      currentConfig = tankConfigs[tankKey];
+      fuelPercent = currentConfig.volume / currentConfig.capacity;
+
+      playBeep(640, 'sine', 0.07);
+
+      // Update UI Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtnId = tankKey === 'UST-01' ? 'tabUST1' : tankKey === 'UST-02' ? 'tabUST2' : tankKey === 'UST-03' ? 'tabUST3' : 'tabAST4';
+      document.getElementById(activeBtnId).classList.add('active');
+
+      // Update 3D Fluid Material
+      liquidMesh.material.color.setHex(currentConfig.colorHex);
+      update3DLevels();
+
+      // Update KPIs & Telemetry
+      document.getElementById('kpiTankNameLabel').innerText = `Active ${tankKey} Stock (${currentConfig.product})`;
+      document.getElementById('kpiGrossVol').innerHTML = `${currentConfig.volume.toLocaleString('en-ZA')} <span>L</span>`;
+      document.getElementById('kpiCapacitySub').innerText = `Tank Capacity: ${currentConfig.capacity.toLocaleString('en-ZA')} L (${(fuelPercent*100).toFixed(1)}% Full)`;
+      document.getElementById('kpiWater').innerHTML = `${currentConfig.waterMm.toFixed(1)} <span>mm</span>`;
+
+      document.getElementById('sbTankPill').innerText = tankKey;
+      document.getElementById('activeTankBadgeTitle').innerText = currentConfig.badge;
+      document.getElementById('sbGrossVol').innerText = `${currentConfig.volume.toLocaleString('en-ZA')} L`;
+      document.getElementById('sbTcVol').innerText = `${(currentConfig.volume - 88).toLocaleString('en-ZA')} L`;
+      document.getElementById('sbUllage').innerText = `${(currentConfig.capacity - currentConfig.volume).toLocaleString('en-ZA')} L`;
+      document.getElementById('sbHeight').innerText = `${Math.round(fuelPercent * 3000)} mm`;
+      document.getElementById('sbWater').innerText = `${currentConfig.waterMm.toFixed(1)} mm`;
+      document.getElementById('sbTemp').innerText = currentConfig.temp;
+
+      // Update gauge bar gradient
+      document.getElementById('gaugeFill').style.background = currentConfig.colorStr;
+
+      addAlert('info', `Switched to ${tankKey}`, `Digital twin calibrated to ${currentConfig.product} (${currentConfig.capacity.toLocaleString('en-ZA')}L tank).`);
+    }
+
+    function toggleWireframe() {
+      isWireframe = !isWireframe;
+      tankShell.material.wireframe = isWireframe;
+      playBeep(480, 'square', 0.08);
+      addAlert('info', 'CAD Wireframe Mode', `Structural X-Ray mode set to ${isWireframe ? 'ACTIVE' : 'OFF'}.`);
+    }
+
+    // Simulator Actions
+    function simulateDispense() {
+      playBeep(880, 'triangle', 0.12);
+      const liters = Math.floor(Math.random() * 250) + 120;
+      currentConfig.volume -= liters;
+      totalDispensed += liters;
+      fuelPercent = Math.max(0.12, currentConfig.volume / currentConfig.capacity);
+
+      update3DLevels();
+
+      document.getElementById('kpiGrossVol').innerHTML = `${currentConfig.volume.toLocaleString('en-ZA')} <span>L</span>`;
+      document.getElementById('kpiDispensed').innerHTML = `${totalDispensed.toLocaleString('en-ZA')} <span>L</span>`;
+      document.getElementById('sbGrossVol').innerText = `${currentConfig.volume.toLocaleString('en-ZA')} L`;
+      document.getElementById('sbTcVol').innerText = `${(currentConfig.volume - 88).toLocaleString('en-ZA')} L`;
+      document.getElementById('sbUllage').innerText = `${(currentConfig.capacity - currentConfig.volume).toLocaleString('en-ZA')} L`;
+      document.getElementById('sbHeight').innerText = `${Math.round(fuelPercent * 3000)} mm`;
+
+      const tbody = document.getElementById('dispenseTableBody');
+      const tr = document.createElement('tr');
+      const time = new Date().toTimeString().split(' ')[0];
+      tr.innerHTML = `
+        <td>${time}</td>
+        <td>Pump #02</td>
+        <td class="tag-vehicle">GP 551-902</td>
+        <td>RFID-8812 (F. Zuma)</td>
+        <td>${currentConfig.product}</td>
+        <td><span class="badge-liters">${liters}.0 L</span></td>
+        <td style="color: #34d399;">Authorized</td>
+      `;
+      tbody.insertBefore(tr, tbody.firstChild);
+
+      addAlert('info', `Refuel Transaction - ${liters} L`, `Pump #02 dispense authorized. Digital twin fluid level synchronized.`);
+    }
+
+    function simulateWaterContamination() {
+      playBeep(320, 'sawtooth', 0.25);
+      waterPercent = 0.24;
+      update3DLevels();
+
+      document.getElementById('kpiWater').innerHTML = `54.0 <span>mm</span>`;
+      document.getElementById('kpiWater').style.color = '#ef4444';
+      document.getElementById('sbWater').innerText = '54.0 mm (CRITICAL)';
+      document.getElementById('sbWater').className = 'data-value danger';
+
+      addAlert('urgent', 'CRITICAL: Water Bottom Alert (54mm)', 'Bottom magnetostrictive probe exceeded safe 25mm threshold. Risk of fuel contamination. Combe 90 tank polishing recommended.');
+    }
+
+    function simulateTheftAlert() {
+      playBeep(240, 'sawtooth', 0.35);
+      currentConfig.volume -= 3200;
+      fuelPercent = Math.max(0.12, currentConfig.volume / currentConfig.capacity);
+      update3DLevels();
+
+      document.getElementById('kpiGrossVol').innerHTML = `${currentConfig.volume.toLocaleString('en-ZA')} <span>L</span>`;
+      document.getElementById('sbGrossVol').innerText = `${currentConfig.volume.toLocaleString('en-ZA')} L`;
+      document.getElementById('sbGrossVol').className = 'data-value danger';
+
+      const varianceKpi = document.getElementById('kpiVariance');
+      varianceKpi.innerHTML = `-7.2% <span style="color:#ef4444;">(CRITICAL SHRINKAGE)</span>`;
+      varianceKpi.style.color = '#ef4444';
+
+      addAlert('urgent', 'CRITICAL THEFT ALARM: Off-Hours Siphoning', 'Tank registered -3,200 L drop within 6 minutes with ZERO pump authorizations. Geofence lock triggered.');
+    }
+
+    function resetDemo() {
+      playBeep(580, 'sine', 0.1);
+      switchTank(activeTankKey);
+      waterPercent = 0.04;
+      update3DLevels();
+
+      document.getElementById('kpiWater').style.color = '#38bdf8';
+      document.getElementById('sbWater').className = 'data-value active-cyan';
+
+      const varianceKpi = document.getElementById('kpiVariance');
+      varianceKpi.innerHTML = `-0.04% <span>(Normal)</span>`;
+      varianceKpi.style.color = '#34d399';
+
+      addAlert('info', 'System Re-calibrated', 'Depot baseline restored to nominal operating parameters.');
+    }
+
+    function addAlert(type, title, desc) {
+      const feed = document.getElementById('alertFeed');
+      const item = document.createElement('div');
+      item.className = `alert-item ${type}`;
+      item.innerHTML = `
+        <div class="alert-top">
+          <span class="alert-title">${title}</span>
+          <span class="alert-time">Just now</span>
+        </div>
+        <div class="alert-desc">${desc}</div>
+      `;
+      feed.insertBefore(item, feed.firstChild);
+    }
+
+    window.addEventListener('DOMContentLoaded', init3D);
+  </script>
+</body>
+</html>
